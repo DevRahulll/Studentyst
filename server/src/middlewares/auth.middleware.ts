@@ -17,6 +17,7 @@ export const requireAuth = (
 
     if (!token) {
         res.status(401).json({ message: "Authentication required" });
+        return;
     }
 
     try {
@@ -50,6 +51,18 @@ export const requireInstructor = (
     next();
 };
 
+export const requireAdmin = (
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction,
+): void => {
+    if (!req.user || req.user.role !== "admin") {
+        res.status(403).json({ message: "Admin access required" });
+        return;
+    }
+    next();
+};
+
 export const softAuth = (
     req: AuthRequest,
     res: Response,
@@ -59,6 +72,7 @@ export const softAuth = (
 
     if (!token) {
         res.status(401).json({ message: "Authentication required" });
+        return;
     }
 
     try {

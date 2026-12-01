@@ -211,4 +211,43 @@ export const updateProfile = async (
 };
 
 // endpoint for change password
-export const changePassword = () => {};
+export const changePassword = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+
+        if (!currentPassword || !newPassword) {
+            res.status(400).json({
+                message: "Enter your current and your new password",
+            });
+            return;
+        }
+
+        if (String(newPassword).length < 5) {
+            res.status(400).json({
+                message: "New password must be atleast 5 characters",
+            });
+            return;
+        }
+
+        const user = await User.findById(req.user?.id);
+        if (!user) {
+            res.status(404).json({ message: "user not found" });
+            return;
+        }
+
+        if (!(await bcrypt.compare(String(currentPassword), user.password))) {
+            res.status(400).json({ message: "Current password is incorrectt" });
+            return;
+        }
+
+        user.password = await bcrypt.hash(String(newPassword), 10);
+        await user.save();
+
+        res.json({ success: true, message: "Password updated" });
+    } catch (error: any) {
+        res.status(500).json({ message: error.message });
+    }
+};
