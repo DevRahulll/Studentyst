@@ -23,6 +23,15 @@ const userSchema = new Schema(
             enum: ["student", "instructor", "admin"],
             default: "student",
         },
+        avatar: {
+            type: String,
+            default: "",
+        },
+        bio: {
+            type: String,
+            default: "",
+            maxLength: 300,
+        },
     },
     { timestamps: true },
 );

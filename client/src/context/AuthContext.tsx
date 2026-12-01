@@ -85,14 +85,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         name: string,
         email: string,
         password: string,
+        role?: string,
     ): Promise<boolean> => {
         try {
             const res = await api.post("/api/auth/register", {
                 name,
                 email,
                 password,
+                role,
             });
-            console.log("api", api.getUri);
 
             if (res.data.success) {
                 setUser(res.data.user);

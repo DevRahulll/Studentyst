@@ -1,4 +1,4 @@
-import mongoose, { InferSchemaType, mongo, Schema } from "mongoose";
+import mongoose, { InferSchemaType, Schema } from "mongoose";
 
 const lectureSchema = new Schema({
     title: { type: String, required: true },

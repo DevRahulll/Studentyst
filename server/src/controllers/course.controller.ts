@@ -13,7 +13,9 @@ export const getAllCourses = async (
         const filter: any = {};
 
         if (search) {
+            // $or matches atleast one condition
             filter.$or = [
+                // regex match with ignore case and i makes case insensitive
                 { title: { $regex: String(search), $options: "i" } },
                 { description: { $regex: String(search), $options: "i" } },
             ];
@@ -128,7 +130,15 @@ export const updateCourse = async (
             res.status(404).json({ message: "Unauthroized to access" });
         }
 
-        Object.assign(course, req.body);
+
+        const { title, description, price, category, level } = req.body;
+
+        if (title !== undefined) course.title = title;
+        if (description !== undefined) course.description = description;
+        if (price !== undefined) course.price = price;
+        if (category !== undefined) course.category = category;
+        if (level !== undefined) course.level = level;
+
         await course.save();
 
         res.status(200).json({ success: true, course });

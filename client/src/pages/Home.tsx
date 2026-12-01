@@ -172,7 +172,7 @@ function Home() {
 
                 <div>
                     {courses === null && !error ? (
-                        <div className="panel p-3" aria-hidden="true">
+                        <div className="panel p-3">
                             <div className="skeleton aspect-video rounded-xl" />
                             <div className="space-y-3 p-3 pt-5">
                                 <div className="skeleton h-4 w-24" />
@@ -271,7 +271,7 @@ function Home() {
                             action={
                                 isInstructor ? (
                                     <Link
-                                        to="/intructor/editor"
+                                        to="/instructor/editor"
                                         className="btn-primary"
                                     >
                                         Create a course
@@ -324,7 +324,7 @@ function Home() {
                             </p>
                             {isInstructor ? (
                                 <Link
-                                    to="/intructor"
+                                    to="/instructor"
                                     className="mt-8 inline-flex h-12 items-center rounded-xl bg-page px-6 font-semibold text-ink transition-colors hover:bg-surface"
                                 >
                                     Open instructor panel

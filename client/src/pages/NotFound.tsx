@@ -11,7 +11,7 @@ function NotFound() {
                     This page doesn't exist
                 </h1>
                 <p className="mt-2 text-muted">
-                    The link may be broken, or the page may have been removed.
+                    The link may be broken or the page may have been removed.
                 </p>
                 <Link to="/courses" className="btn-primary btn-lg mt-8">
                     Browse courses

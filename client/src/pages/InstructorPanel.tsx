@@ -109,7 +109,7 @@ function InstructorPanel() {
                             : `${plural(courses.length, "course")}, ${plural(totals.lectures, "lecture")}, ${plural(totals.students, "student")} enrolled`}
                     </p>
                 </div>
-                <Link to="/intructor/editor" className="btn-primary btn-lg">
+                <Link to="/instructor/editor" className="btn-primary btn-lg">
                     <PlusIcon className="size-5" />
                     New course
                 </Link>
@@ -140,7 +140,7 @@ function InstructorPanel() {
                         description="Add a title, a thumbnail and your first lectures. You can keep editing after you save."
                         action={
                             <Link
-                                to="/intructor/editor"
+                                to="/instructor/editor"
                                 className="btn-primary"
                             >
                                 Create your first course
@@ -211,7 +211,7 @@ function InstructorPanel() {
                                             <EyeIcon className="size-4" />
                                         </Link>
                                         <Link
-                                            to={`/intructor/editor/${c._id}`}
+                                            to={`/instructor/editor/${c._id}`}
                                             className="btn-ghost size-9 p-0!"
                                             aria-label={`Edit ${c.title}`}
                                             title="Edit"

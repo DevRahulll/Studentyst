@@ -6,6 +6,7 @@ import {
     LayoutDashboardIcon,
     LogOutIcon,
     MenuIcon,
+    UserIcon,
     XIcon,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -40,7 +41,7 @@ function Navbar() {
     const links = [
         { to: "/courses", label: "Courses" },
         ...(user ? [{ to: "/my-learning", label: "My learning" }] : []),
-        ...(isInstructor ? [{ to: "/intructor", label: "Instructor" }] : []),
+        ...(isInstructor ? [{ to: "/instructor", label: "Instructor" }] : []),
     ];
 
     const closeAll = () => {
@@ -116,6 +117,14 @@ function Navbar() {
                                     </div>
                                     <div className="my-1 h-px bg-line" />
                                     <Link
+                                        to="/profile"
+                                        role="menuitem"
+                                        onClick={closeAll}
+                                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted hover:bg-raised hover:text-ink"
+                                    >
+                                        <UserIcon className="size-4" /> Profile
+                                    </Link>
+                                    <Link
                                         to="/my-learning"
                                         role="menuitem"
                                         onClick={closeAll}
@@ -126,7 +135,7 @@ function Navbar() {
                                     </Link>
                                     {isInstructor && (
                                         <Link
-                                            to="/intructor"
+                                            to="/instructor"
                                             role="menuitem"
                                             onClick={closeAll}
                                             className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted hover:bg-raised hover:text-ink"
