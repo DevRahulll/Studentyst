@@ -37,3 +37,19 @@ export interface CourseProgress {
     isCompleted: boolean;
     percentage: number;
 }
+
+export interface CheckoutOrder {
+    keyId: string;
+    order: { id: string; amount: number; currency: string };
+    course: { _id: string; title: string };
+}
+
+export interface PaymentRecord {
+    _id: string;
+    courseId: string;
+    courseTitle: string;
+    amount: number;
+    currency: string;
+    paidAt: string;
+    razorpayPaymentId: string;
+}

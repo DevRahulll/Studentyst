@@ -9,13 +9,17 @@ export const ErrorState = ({
     message,
     onRetry,
 }: {
-    message: string;
+    message: string | Error | null;
     onRetry?: () => void;
 }) => (
     <div className="flex flex-col items-center rounded-2xl border border-bad/30 bg-bad/5 px-6 py-14 text-center">
         <AlertTriangleIcon className="size-8 text-bad" />
         <h3 className="mt-4 text-lg font-semibold">Couldn't load this</h3>
-        <p className="mt-1.5 max-w-md text-sm text-muted">{message}</p>
+        <p className="mt-1.5 max-w-md text-sm text-muted">
+            {typeof message === "string"
+                ? message
+                : message?.message || "Something went wrong."}
+        </p>
         {onRetry && (
             <button onClick={onRetry} className="btn-outline mt-5">
                 Try again

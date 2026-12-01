@@ -12,6 +12,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { initials } from "../config/format.ts";
 import Logo from "./logo.tsx";
+import Avatar from "./Avatar.tsx";
 
 function Navbar() {
     const { user, isInstructor, loading, logout, openAuthModal } = useAuth();
@@ -90,9 +91,11 @@ function Navbar() {
                                 aria-expanded={menuOpen}
                                 className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-2.5 transition-colors hover:border-primary/60 sm:pr-3"
                             >
-                                <span className="grid size-8 place-items-center rounded-full bg-primary text-xs font-bold text-on-primary">
-                                    {initials(user.name)}
-                                </span>
+                                <Avatar
+                                    name={user.name}
+                                    src={user.avatar}
+                                    className="size-8 text-xs"
+                                />
                                 <span className="hidden max-w-28 truncate text-sm font-medium sm:block">
                                     {user.name}
                                 </span>
@@ -134,15 +137,26 @@ function Navbar() {
                                         learning
                                     </Link>
                                     {isInstructor && (
-                                        <Link
-                                            to="/instructor"
-                                            role="menuitem"
-                                            onClick={closeAll}
-                                            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted hover:bg-raised hover:text-ink"
-                                        >
-                                            <LayoutDashboardIcon className="size-4" />{" "}
-                                            Instructor panel
-                                        </Link>
+                                        <>
+                                            <Link
+                                                to="/dashboard"
+                                                role="menuitem"
+                                                onClick={closeAll}
+                                                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted hover:bg-raised hover:text-ink"
+                                            >
+                                                <LayoutDashboardIcon className="size-4" />{" "}
+                                                Dashboard
+                                            </Link>
+                                            <Link
+                                                to="/instructor"
+                                                role="menuitem"
+                                                onClick={closeAll}
+                                                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted hover:bg-raised hover:text-ink"
+                                            >
+                                                <LayoutDashboardIcon className="size-4" />{" "}
+                                                Instructor panel
+                                            </Link>
+                                        </>
                                     )}
                                     <button
                                         role="menuitem"

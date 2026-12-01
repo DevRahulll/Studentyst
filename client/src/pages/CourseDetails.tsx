@@ -1,9 +1,8 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { type Course, type Lecture } from "../types";
 import { api } from "../config/api";
-import toast from "react-hot-toast";
 import {
     EmptyState,
     ErrorState,
@@ -29,6 +28,7 @@ import {
 import Thumb from "../components/Thumb";
 import LectureBar from "../components/LectureBar";
 import VideoModal from "../components/VideoModal";
+import { useEnroll } from "../hooks/useEnroll";
 
 type Status = "loading" | "ready" | "missing" | "error";
 
@@ -43,7 +43,6 @@ function CourseDetails() {
     const [status, setStatus] = useState<Status>("loading");
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
-    const [enrolling, setEnrolling] = useState(false);
     const [preview, setPreview] = useState<Lecture | null>(null);
 
     useEffect(() => {
@@ -102,19 +101,10 @@ function CourseDetails() {
         };
     }, [id, user, authLoading, attempt]);
 
-    const enroll = useCallback(async () => {
-        setEnrolling(true);
-        try {
-            await api.post(`/api/courses/${id}/enroll`);
-            setIsEnrolled(true);
-            toast.success("You're enrolled");
-            navigate(`/learn/${id}`);
-        } catch (err: any) {
-            toast.error(err.message || "Could not enroll");
-        } finally {
-            setEnrolling(false);
-        }
-    }, [id, navigate]);
+    const { enroll, enrolling } = useEnroll(course, () => {
+        setIsEnrolled(true);
+        navigate(`/learn/${id}`);
+    });
 
     if (status === "loading" || authLoading) return <FullPageSpinner />;
 

@@ -13,6 +13,7 @@ import AuthModal from "./components/AuthModal";
 import { AuthProvider } from "./context/AuthContext";
 import NotFound from "./pages/NotFound";
 import Profile from "./pages/Profile";
+import Dashboard from "./pages/Dashboard";
 
 const App = () => {
     const location = useLocation();
@@ -60,6 +61,7 @@ const App = () => {
                         <Route path="/learn/:id" element={<CoursePlayer />} />
                         <Route path="/my-learning" element={<MyLearning />} />
                         <Route path="/profile" element={<Profile />} />
+                        <Route path="/dashboard" element={<Dashboard />} />
                         <Route
                             path="/instructor"
                             element={<InstructorPanel />}

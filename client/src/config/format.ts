@@ -6,11 +6,23 @@ export const CURRENCY = "₹";
 export const formatPrice = (price: number): string =>
     price > 0 ? `${CURRENCY}${price.toLocaleString("en-IN")}` : "Free";
 
+// For revenue figures (formatPrice turns 0 into "Free", which is wrong here)
+export const formatMoney = (amount: number): string =>
+    `${CURRENCY}${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
 export const formatDate = (iso: string): string =>
     new Date(iso).toLocaleDateString(undefined, {
         year: "numeric",
         month: "short",
         day: "numeric",
+    });
+
+// "2026-11-05" (a UTC day from the dashboards API) -> "Nov 5"
+export const formatDay = (day: string): string =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
     });
 
 export const plural = (n: number, word: string): string =>
