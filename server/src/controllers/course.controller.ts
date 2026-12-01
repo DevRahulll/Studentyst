@@ -53,14 +53,14 @@ export const getCourseById = async (
             ? course.enrolledStudents.some((id) => id.toString() === userId)
             : false;
 
-        const isIntructor = userId
+        const isInstructor = userId
             ? course.instructor.toString() === userId
             : false;
         res.json({
             success: true,
             course,
             isEnrolled,
-            isIntructor,
+            isInstructor,
         });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -83,7 +83,7 @@ export const createCourse = async (
         } = req.body;
         if (!title || !description || !thumbnail) {
             res.status(400).json({
-                message: "Title, description and thubnail is required",
+                message: "Title, description and thumbnail is required",
             });
             return;
         }
@@ -128,16 +128,33 @@ export const updateCourse = async (
             req.user?.role !== "admin"
         ) {
             res.status(404).json({ message: "Unauthroized to access" });
+            return;
         }
 
+        const {
+            title,
+            description,
+            price,
+            category,
+            level,
+            thumbnail,
+            lectures,
+        } = req.body;
 
-        const { title, description, price, category, level } = req.body;
-
-        if (title !== undefined) course.title = title;
-        if (description !== undefined) course.description = description;
-        if (price !== undefined) course.price = price;
-        if (category !== undefined) course.category = category;
-        if (level !== undefined) course.level = level;
+        Object.assign(
+            course,
+            Object.fromEntries(
+                Object.entries({
+                    title,
+                    description,
+                    category,
+                    level,
+                    price,
+                    thumbnail,
+                    lectures,
+                }).filter(([, value]) => value !== undefined),
+            ),
+        );
 
         await course.save();
 
