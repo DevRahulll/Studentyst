@@ -1,376 +1,512 @@
+import { useEffect, useRef, useState } from "react";
+import { useAuth, type User } from "../context/AuthContext";
+import toast from "react-hot-toast";
+import { api, getErrorMessage } from "../config/api";
+import Avatar from "../components/Avatar";
+import { Spinner } from "../components/ui";
 import {
-    Camera,
-    BookOpen,
-    GraduationCap,
-    CalendarDays,
-    CreditCard,
-    LayoutDashboard,
-    Award,
-    Mail,
-    User,
-    CheckCircle2,
-    AlertTriangle,
+    CameraIcon,
+    LayoutDashboardIcon,
+    ReceiptIcon,
+    Trash2Icon,
 } from "lucide-react";
+import type { EnrolledCourse, PaymentRecord } from "../types";
+import { Link } from "react-router-dom";
+import { formatDate, formatMoney } from "../config/format";
+import AuthGate from "../components/AuthGate";
 
-const user = {
-    name: "Dev Kumar",
-    email: "dev@example.com",
-    role: "Student",
-    bio: "Passionate software developer interested in full-stack development, JavaScript, and building scalable applications.",
-    joinedAt: "January 2025",
-    avatar: "",
+const BIO_MAX = 300;
+
+const roleLabel: Record<User["role"], string> = {
+    student: "Student",
+    instructor: "Instructor",
+    admin: "Admin",
 };
 
-const stats = [
-    { label: "Enrolled Courses", value: 8, icon: BookOpen },
-    { label: "Completed Courses", value: 4, icon: GraduationCap },
-    { label: "Certificates", value: 3, icon: Award },
-];
+function ProfileDetails({ user }: { user: User }) {
+    const { updateUser } = useAuth();
+    const fileInput = useRef<HTMLInputElement>(null);
 
-const courses = [
-    {
-        id: 1,
-        title: "Full Stack Web Development",
-        instructor: "John Smith",
-        progress: 85,
-        status: "In Progress",
-    },
-    {
-        id: 2,
-        title: "JavaScript Masterclass",
-        instructor: "Alex Johnson",
-        progress: 100,
-        status: "Completed",
-    },
-    {
-        id: 3,
-        title: "React.js Complete Guide",
-        instructor: "Sarah Wilson",
-        progress: 60,
-        status: "In Progress",
-    },
-];
+    const saved = {
+        name: user.name,
+        email: user.email,
+        bio: user.bio ?? "",
+        avatar: user.avatar ?? "",
+    };
+    const [form, setForm] = useState(saved);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [saving, setSaving] = useState(false);
+    const [uploading, setUploading] = useState(false);
 
-const payments = [
-    {
-        id: "PAY-10245",
-        course: "Full Stack Web Development",
-        date: "Nov 15, 2026",
-        amount: "₹1,999",
-        status: "Successful",
-    },
-    {
-        id: "PAY-10232",
-        course: "JavaScript Masterclass",
-        date: "Oct 20, 2026",
-        amount: "₹999",
-        status: "Successful",
-    },
-];
+    const dirty = (Object.keys(saved) as (keyof typeof saved)[]).some(
+        (k) => form[k] !== saved[k],
+    );
 
-function Profile() {
+    const setField = (key: keyof typeof saved, value: string) => {
+        setForm((f) => ({ ...f, [key]: value }));
+        setErrors((e) => ({ ...e, [key]: "" }));
+    };
+
+    const onPhoto = async (file?: File) => {
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+            toast.error("Choose an image file (JPG, PNG or WebP)");
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            toast.error("Photos must be under 5mb");
+            return;
+        }
+        setUploading(true);
+        try {
+            const body = new FormData();
+            body.append("file", file);
+            const { data } = await api.post("/api/upload", body, {
+                headers: { "Content-Type": "multipart/form-data" },
+            });
+            setField("avatar", data.url);
+        } catch (err) {
+            toast.error(getErrorMessage(err, "Could not upload the photo"));
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const validate = () => {
+        const next: Record<string, string> = {};
+        if (!form.name.trim()) next.name = "Enter your name.";
+        if (!/^\S+@\S+\.\S+$/.test(form.email.trim()))
+            next.email = "Enter a valid email address.";
+        if (form.bio.length > BIO_MAX)
+            next.bio = `Keep your bio under ${BIO_MAX} characters.`;
+        setErrors(next);
+        return Object.keys(next).length === 0;
+    };
+
+    const save = async (e: React.SubmitEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!dirty || saving || uploading || !validate()) return;
+        setSaving(true);
+        try {
+            const { data } = await api.put("/api/auth/profile", {
+                name: form.name.trim(),
+                email: form.email.trim(),
+                bio: form.bio.trim(),
+                avatar: form.avatar,
+            });
+            updateUser(data.user);
+            toast.success("Profile updated");
+        } catch (err) {
+            toast.error(getErrorMessage(err, "Could not update you profile"));
+        } finally {
+            setSaving(false);
+        }
+    };
+
     return (
-        <div className="min-h-screen bg-background">
-            {/* Static Page Warning */}
-            <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-3">
-                <div className="container-page flex items-center justify-center gap-2 text-center text-sm text-amber-700 dark:text-amber-400">
-                    <AlertTriangle className="size-4 shrink-0" />
-                    <p>
-                        <span className="font-semibold">Preview Mode:</span>{" "}
-                        This is a static page. Profile updates and other actions
-                        are not functional yet.
-                    </p>
+        <form onSubmit={save} noValidate className="panel space-y-6 p-6">
+            <div>
+                <h2 className="text-xl font-semibold">Profile Details</h2>
+                <p className="mt-1 text-sm text-muted">
+                    This is what other people see on your courses
+                </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5">
+                <Avatar
+                    name={form.name || user.name}
+                    src={form.avatar}
+                    className="size-20 text-2xl"
+                />
+                <div className="flex flex-wrap gap-2">
+                    <input
+                        ref={fileInput}
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        tabIndex={-1}
+                        onChange={(e) => {
+                            onPhoto(e.target.files?.[0]);
+                            e.target.value = "";
+                        }}
+                    />
+                    <button
+                        type="button"
+                        onClick={() => fileInput.current?.click()}
+                        disabled={uploading}
+                        className="btn-outline"
+                    >
+                        {uploading ? (
+                            <Spinner className="size-4" />
+                        ) : (
+                            <CameraIcon className="size-4" />
+                        )}
+                        {form.avatar ? "Change photo" : "Upload photo"}
+                    </button>
+                    {form.avatar && (
+                        <button
+                            type="button"
+                            onClick={() => setField("avatar", "")}
+                            className="btn-ghost"
+                        >
+                            <Trash2Icon className="size-4" />
+                            Remove
+                        </button>
+                    )}
                 </div>
             </div>
-            <div className="container-page py-10 lg:py-14">
-                {/* Page Heading */}
-                <div className="mb-10">
-                    <p className="text-sm font-medium text-primary">Account</p>
-                    <h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">
-                        My Profile
-                    </h1>
-                    <p className="mt-2 text-sm text-muted">
-                        Manage your personal information and track your learning
-                        journey.
+
+            <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label htmlFor="profile-name" className="label">
+                        Full name
+                    </label>
+                    <input
+                        id="profile-name"
+                        value={form.name}
+                        onChange={(e) => setField("name", e.target.value)}
+                        autoComplete="name"
+                        className="field"
+                    />
+                    {errors.name && <p className="error-text">{errors.name}</p>}
+                </div>
+                <div>
+                    <label htmlFor="profile-email" className="label">
+                        Email
+                    </label>
+                    <input
+                        id="profile-email"
+                        type="email"
+                        value={form.email}
+                        onChange={(e) => setField("email", e.target.value)}
+                        autoComplete="email"
+                        className="field"
+                    />
+                    {errors.email && (
+                        <p className="error-text">{errors.email}</p>
+                    )}
+                </div>
+            </div>
+
+            <div>
+                <label htmlFor="profile-bio" className="label">
+                    Bio
+                </label>
+                <textarea
+                    id="profile-bio"
+                    value={form.bio}
+                    onChange={(e) => setField("bio", e.target.value)}
+                    rows={4}
+                    placeholder="A line or two about you and what you're learning or teaching."
+                    className="field"
+                />
+                <div className="mt-1.5 flex justify-between text-xs">
+                    {errors.bio ? (
+                        <p className="text-bad">{errors.bio}</p>
+                    ) : (
+                        <span />
+                    )}
+                    <span
+                        className={
+                            form.bio.length > BIO_MAX
+                                ? "text-bad"
+                                : "text-muted"
+                        }
+                    >
+                        {form.bio.length}/{BIO_MAX}
+                    </span>
+                </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 border-t border-line pt-5">
+                {dirty && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setForm(saved);
+                            setErrors({});
+                        }}
+                        className="btn-ghost"
+                        disabled={saving}
+                    >
+                        Discard changes
+                    </button>
+                )}
+                <button
+                    type="submit"
+                    disabled={!dirty || saving || uploading}
+                    className="btn-primary"
+                >
+                    {saving && <Spinner className="size-4" />}
+                    Save changes
+                </button>
+            </div>
+        </form>
+    );
+}
+
+function PasswordForm() {
+    const [current, setCurrent] = useState("");
+    const [next, setNext] = useState("");
+    const [confirm, setConfirm] = useState("");
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [saving, setSaving] = useState(false);
+
+    const submit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const found: Record<string, string> = {};
+        if (!current) found.current = "Enter your current password.";
+        if (next.length < 6) found.next = "Use at least 5 characters.";
+        if (next && next === current)
+            found.next = "Choose a password different from the current one.";
+        if (confirm !== next) found.confirm = "The passwords don't match.";
+        setErrors(found);
+        if (Object.keys(found).length > 0 || saving) return;
+
+        setSaving(true);
+        try {
+            await api.put("/api/auth/password", {
+                currentPassword: current,
+                newPassword: next,
+            });
+        } catch (err) {
+            toast.error(getErrorMessage(err, "could not change the password"));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <form onSubmit={submit} noValidate className="panel space-y-5 p-6">
+            <div>
+                <h2 className="text-xl font-semibold">Password</h2>
+                <p className="mt-1 text-sm text-muted">
+                    Use a password you don't use anywhere else.
+                </p>
+            </div>
+
+            <div>
+                <label htmlFor="pw-current" className="label">
+                    Current password
+                </label>
+                <input
+                    id="pw-current"
+                    type="password"
+                    autoComplete="current-password"
+                    value={current}
+                    onChange={(e) => setCurrent(e.target.value)}
+                    className="field"
+                />
+                {errors.current && (
+                    <p className="error-text">{errors.current}</p>
+                )}
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label htmlFor="pw-new" className="label">
+                        New password
+                    </label>
+                    <input
+                        id="pw-new"
+                        type="password"
+                        autoComplete="new-password"
+                        value={next}
+                        onChange={(e) => setNext(e.target.value)}
+                        className="field"
+                    />
+                    {errors.next && <p className="error-text">{errors.next}</p>}
+                </div>
+                <div>
+                    <label htmlFor="pw-confirm" className="label">
+                        Confirm new password
+                    </label>
+                    <input
+                        id="pw-confirm"
+                        type="password"
+                        autoComplete="new-password"
+                        value={confirm}
+                        onChange={(e) => setConfirm(e.target.value)}
+                        className="field"
+                    />
+                    {errors.confirm && (
+                        <p className="error-text">{errors.confirm}</p>
+                    )}
+                </div>
+            </div>
+
+            <div className="flex justify-end border-t border-line pt-5">
+                <button type="submit" disabled={saving} className="btn-primary">
+                    {saving && <Spinner className="size-4" />}
+                    Update password
+                </button>
+            </div>
+        </form>
+    );
+}
+
+function Purchases() {
+    const [payments, setPayments] = useState<PaymentRecord[] | null>(null);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        let ignore = false;
+        api.get("/api/payments/my")
+            .then((res) => !ignore && setPayments(res.data.payments))
+            .catch(() => !ignore && setFailed(true));
+        return () => {
+            ignore = true;
+        };
+    }, []);
+
+    return (
+        <section className="panel p-6">
+            <h2 className="text-xl font-semibold">Payment history</h2>
+
+            {failed ? (
+                <p className="mt-4 text-sm text-muted">
+                    Couldn't load your payments right now.
+                </p>
+            ) : payments === null ? (
+                <div className="mt-4 space-y-3" aria-hidden="true">
+                    <div className="skeleton h-12" />
+                    <div className="skeleton h-12" />
+                </div>
+            ) : payments.length === 0 ? (
+                <div className="mt-4 flex items-center gap-4 rounded-xl border border-dashed border-line p-5">
+                    <ReceiptIcon className="size-6 shrink-0 text-faint" />
+                    <p className="text-sm text-muted">
+                        No purchases yet. Paid courses you buy will be listed
+                        here.
                     </p>
                 </div>
-
-                <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)]">
-                    {/* Left Profile Sidebar */}
-                    <aside className="h-fit space-y-6">
-                        <div className="panel p-6">
-                            {/* Avatar */}
-                            <div className="flex flex-col items-center text-center">
-                                <div className="relative">
-                                    {user.avatar ? (
-                                        <img
-                                            src={user.avatar}
-                                            alt={user.name}
-                                            className="size-28 rounded-full object-cover"
-                                        />
-                                    ) : (
-                                        <div className="flex size-28 items-center justify-center rounded-full bg-primary/15 text-3xl font-bold text-primary">
-                                            {user.name
-                                                .split(" ")
-                                                .map((n) => n[0])
-                                                .join("")}
-                                        </div>
-                                    )}
-
-                                    <div className="absolute bottom-1 right-1 flex size-8 items-center justify-center rounded-full border-2 border-background bg-primary text-white">
-                                        <Camera size={15} />
-                                    </div>
-                                </div>
-
-                                <h2 className="mt-5 text-2xl font-bold">
-                                    {user.name}
-                                </h2>
-
-                                <p className="mt-1 text-sm text-muted">
-                                    {user.email}
-                                </p>
-
-                                <span className="mt-3 rounded-full bg-primary/15 px-4 py-1 text-xs font-semibold text-primary">
-                                    {user.role}
-                                </span>
-                            </div>
-
-                            {/* Bio */}
-                            <div className="mt-7 border-t border-line pt-5">
-                                <h3 className="mb-2 text-sm font-semibold">
-                                    About Me
-                                </h3>
-                                <p className="text-sm leading-relaxed text-muted">
-                                    {user.bio}
+            ) : (
+                <ul className="mt-4 divide-y divide-line-soft">
+                    {payments.map((p) => (
+                        <li
+                            key={p._id}
+                            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3.5"
+                        >
+                            <div className="min-w-0">
+                                <Link
+                                    to={`/courses/${p.courseId}`}
+                                    className="block truncate font-medium hover:text-primary"
+                                >
+                                    {p.courseTitle}
+                                </Link>
+                                <p className="text-xs text-muted">
+                                    {formatDate(p.paidAt)}, payment id{" "}
+                                    <span className="font-mono">
+                                        {p.razorpayPaymentId}
+                                    </span>
                                 </p>
                             </div>
+                            <span className="font-display text-lg font-bold">
+                                {formatMoney(p.amount)}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
 
-                            {/* Account Information */}
-                            <div className="mt-6 space-y-4 border-t border-line pt-5">
-                                <div className="flex items-center gap-3 text-sm">
-                                    <CalendarDays className="size-4 text-muted" />
-                                    <div>
-                                        <p className="text-xs text-muted">
-                                            Joined
-                                        </p>
-                                        <p className="font-medium">
-                                            {user.joinedAt}
-                                        </p>
-                                    </div>
-                                </div>
+function Profile() {
+    const { user, loading, isInstructor } = useAuth();
+    const [courses, setCourses] = useState<EnrolledCourse[] | null>(null);
 
-                                <div className="flex items-center gap-3 text-sm">
-                                    <Mail className="size-4 text-muted" />
-                                    <div className="min-w-0">
-                                        <p className="text-xs text-muted">
-                                            Email Address
-                                        </p>
-                                        <p className="break-all font-medium">
-                                            {user.email}
-                                        </p>
-                                    </div>
-                                </div>
+    useEffect(() => {
+        if (!user) return;
+        let ignore = false;
+        api.get("/api/courses/my-courses")
+            .then((res) => !ignore && setCourses(res.data.courses))
+            .catch(() => {});
+        return () => {
+            ignore = true;
+        };
+    }, [user]);
 
-                                <div className="flex items-center gap-3 text-sm">
-                                    <User className="size-4 text-muted" />
-                                    <div>
-                                        <p className="text-xs text-muted">
-                                            Account Type
-                                        </p>
-                                        <p className="font-medium">
-                                            {user.role}
-                                        </p>
-                                    </div>
-                                </div>
+    if (loading) return null;
+    if (!user) {
+        return (
+            <AuthGate
+                title="Sign in to see your profile"
+                description="Your details, password and purchases are all here once you're signed in."
+            />
+        );
+    }
+
+    const completed = courses?.filter((c) => c.isCompleted).length ?? 0;
+
+    return (
+        <div className="container-page py-10 lg:py-14">
+            <h1 className="font-display text-5xl font-extrabold font-stretch-78% sm:text-6xl"></h1>
+
+            <div className="mt-10 grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+                <aside className="panel p-6 lg:sticky lg:top-24">
+                    <Avatar
+                        name={user.name}
+                        src={user.avatar}
+                        className="size-24 text-3xl"
+                    />
+                    <h2 className="mt-5 wrap-break-word text-2xl font-bold">
+                        {user.name}
+                    </h2>
+                    <p className="break-all text-sm text-muted">{user.email}</p>
+                    <span className="mt-3 inline-flex rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary">
+                        {roleLabel[user.role]}
+                    </span>
+
+                    {user.bio ? (
+                        <p className="mt-5 whitespace-pre-line text-sm/relaxed text-muted">
+                            {user.bio}
+                        </p>
+                    ) : (
+                        <p className="mt-5 text-sm text-faint">
+                            You haven't written a bio yet.
+                        </p>
+                    )}
+
+                    <dl className="mt-6 space-y-3 border-t border-line pt-5 text-sm">
+                        {user.createdAt && (
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-muted">Member since</dt>
+                                <dd className="font-medium">
+                                    {formatDate(user.createdAt)}
+                                </dd>
                             </div>
+                        )}
+                        <div className="flex justify-between gap-4">
+                            <dt className="text-muted">Courses enrolled</dt>
+                            <dd className="font-medium">
+                                {courses?.length ?? "-"}
+                            </dd>
                         </div>
-
-                        {/* Quick Links */}
-                        <div className="panel p-5">
-                            <h3 className="mb-4 font-semibold">Quick Links</h3>
-
-                            <div className="space-y-3 text-sm">
-                                <div className="flex items-center gap-3 rounded-lg bg-primary/5 p-3">
-                                    <BookOpen className="size-4 text-primary" />
-                                    My Learning
-                                </div>
-
-                                <div className="flex items-center gap-3 rounded-lg bg-primary/5 p-3">
-                                    <Award className="size-4 text-primary" />
-                                    My Certificates
-                                </div>
-
-                                <div className="flex items-center gap-3 rounded-lg bg-primary/5 p-3">
-                                    <CreditCard className="size-4 text-primary" />
-                                    Payment History
-                                </div>
-
-                                <div className="flex items-center gap-3 rounded-lg bg-primary/5 p-3">
-                                    <LayoutDashboard className="size-4 text-primary" />
-                                    Dashboard
-                                </div>
-                            </div>
+                        <div className="flex justify-between gap-4">
+                            <dt className="text-muted">Courses completed</dt>
+                            <dd className="font-medium">
+                                {courses ? completed : "-"}
+                            </dd>
                         </div>
-                    </aside>
+                    </dl>
 
-                    {/* Right Main Content */}
-                    <main className="min-w-0 space-y-8">
-                        {/* Learning Statistics */}
-                        <section>
-                            <div className="mb-5">
-                                <h2 className="text-xl font-bold">
-                                    Learning Overview
-                                </h2>
-                                <p className="mt-1 text-sm text-muted">
-                                    Your learning progress at a glance.
-                                </p>
-                            </div>
+                    <div className="mt-6 flex flex-col gap-2">
+                        <Link to="/my-learning" className="btn-outline">
+                            My learning
+                        </Link>
+                        {isInstructor && (
+                            <Link to="/dashboard" className="btn-outline">
+                                <LayoutDashboardIcon className="size-4" />
+                                Dashboard
+                            </Link>
+                        )}
+                    </div>
+                </aside>
 
-                            <div className="grid gap-4 sm:grid-cols-3">
-                                {stats.map((stat) => {
-                                    const Icon = stat.icon;
-
-                                    return (
-                                        <div
-                                            key={stat.label}
-                                            className="panel p-5"
-                                        >
-                                            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                                <Icon size={21} />
-                                            </div>
-
-                                            <h3 className="mt-4 text-3xl font-bold">
-                                                {stat.value}
-                                            </h3>
-
-                                            <p className="mt-1 text-sm text-muted">
-                                                {stat.label}
-                                            </p>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </section>
-
-                        {/* Enrolled Courses */}
-                        <section className="panel p-6">
-                            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                                <div>
-                                    <h2 className="text-xl font-bold">
-                                        My Courses
-                                    </h2>
-                                    <p className="mt-1 text-sm text-muted">
-                                        Your recently enrolled courses.
-                                    </p>
-                                </div>
-
-                                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                                    {courses.length} Courses
-                                </span>
-                            </div>
-
-                            <div className="space-y-6">
-                                {courses.map((course) => (
-                                    <div
-                                        key={course.id}
-                                        className="border-b border-line pb-5 last:border-0 last:pb-0"
-                                    >
-                                        <div className="flex flex-wrap items-start justify-between gap-3">
-                                            <div>
-                                                <h3 className="font-semibold">
-                                                    {course.title}
-                                                </h3>
-
-                                                <p className="mt-1 text-xs text-muted">
-                                                    By {course.instructor}
-                                                </p>
-                                            </div>
-
-                                            <span
-                                                className={`rounded-full px-3 py-1 text-xs font-medium ${
-                                                    course.status ===
-                                                    "Completed"
-                                                        ? "bg-green-500/10 text-green-600"
-                                                        : "bg-primary/10 text-primary"
-                                                }`}
-                                            >
-                                                {course.status}
-                                            </span>
-                                        </div>
-
-                                        <div className="mt-4">
-                                            <div className="mb-2 flex justify-between text-xs">
-                                                <span className="text-muted">
-                                                    Course Progress
-                                                </span>
-                                                <span className="font-semibold">
-                                                    {course.progress}%
-                                                </span>
-                                            </div>
-
-                                            <div className="h-2 overflow-hidden rounded-full bg-line">
-                                                <div
-                                                    className="h-full rounded-full bg-primary"
-                                                    style={{
-                                                        width: `${course.progress}%`,
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
-
-                        {/* Payment History */}
-                        <section className="panel p-6">
-                            <div className="mb-6">
-                                <h2 className="text-xl font-bold">
-                                    Payment History
-                                </h2>
-                                <p className="mt-1 text-sm text-muted">
-                                    Your recent course purchases.
-                                </p>
-                            </div>
-
-                            <div className="space-y-4">
-                                {payments.map((payment) => (
-                                    <div
-                                        key={payment.id}
-                                        className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4 last:border-0 last:pb-0"
-                                    >
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                                <CreditCard size={20} />
-                                            </div>
-
-                                            <div className="min-w-0">
-                                                <h3 className="truncate text-sm font-semibold">
-                                                    {payment.course}
-                                                </h3>
-
-                                                <p className="mt-1 text-xs text-muted">
-                                                    {payment.date} ·{" "}
-                                                    {payment.id}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="text-right">
-                                            <p className="font-bold">
-                                                {payment.amount}
-                                            </p>
-
-                                            <span className="mt-1 inline-flex items-center gap-1 text-xs text-green-600">
-                                                <CheckCircle2 size={13} />
-                                                {payment.status}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
-                    </main>
+                <div className="space-y-8">
+                    <ProfileDetails user={user} />
+                    <PasswordForm />
+                    <Purchases />
                 </div>
             </div>
         </div>

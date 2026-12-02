@@ -24,6 +24,8 @@ interface AuthContextType {
         role?: string,
     ) => Promise<boolean>;
     logout: () => Promise<void>;
+    // replace the signedin user (used after editing the profile)
+    updateUser: (user: User) => void;
     isAuthModalOpen: boolean;
     setIsAuthModalOpen: (open: boolean) => void;
     authModalMode: "login" | "register";
@@ -132,6 +134,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 register,
                 login,
                 logout,
+                updateUser: setUser,
                 isAuthModalOpen,
                 setIsAuthModalOpen,
                 authModalMode,
