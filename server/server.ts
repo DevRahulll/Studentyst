@@ -9,6 +9,7 @@ import courseRouter from "./src/routes/course.routes.js";
 import progressRouter from "./src/routes/progress.routes.js";
 import morgan from "morgan";
 import paymentRouter from "./src/routes/payment.routes.js";
+import dashboardRouter from "./src/routes/dashboard.routes.js";
 
 const port = process.env.PORT || 3000;
 
@@ -36,6 +37,7 @@ app.use("/api/upload", uploadRouter);
 app.use("/api/courses", courseRouter);
 app.use("/api/progress", progressRouter);
 app.use("/api/payments", paymentRouter);
+app.use("/api/dashboard", dashboardRouter);
 
 //error handler
 app.use((error: any, _req: Request, res: Response, next: NextFunction) => {
