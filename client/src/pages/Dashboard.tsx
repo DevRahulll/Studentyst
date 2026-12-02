@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { EmptyState } from "../components/ui";
 import { Link } from "react-router-dom";
 import InstructorDashboard from "./dashboard/InstructorDashboard";
+import AdminDashboard from "./dashboard/AdminDashboard";
 
 // /dashboard: admins see the platform, instructors see their own courses
 function Dashboard() {
@@ -63,7 +64,7 @@ function Dashboard() {
                 </div>
             )}
 
-            {isAdmin ? "Admin Dashboard" : <InstructorDashboard />}
+            {isAdmin ? <AdminDashboard /> : <InstructorDashboard />}
         </div>
     );
 }
